@@ -98,6 +98,13 @@ public class MainActivity extends Activity {
                 return;
             }
 
+            if (text.equalsIgnoreCase("memory delete chey")) {
+                prefs.edit().remove("history").apply();
+                addMsg(text, true);
+                addMsg("Memory delete chesanu.", false);
+                return;
+            }
+
             addMsg(text, true);
             TextView wait = addMsg("Alohistunna...", false);
             askAI(text, wait);
@@ -109,15 +116,16 @@ public class MainActivity extends Activity {
             String answer;
             try {
                 String key = prefs.getString("key", "");
+                String history = prefs.getString("history", "");
                 URL url = new URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + key);
                 HttpURLConnection con = (HttpURLConnection) url.openConnection();
                 con.setRequestMethod("POST");
                 con.setRequestProperty("Content-Type", "application/json");
                 con.setDoOutput(true);
 
-                String safe = question.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n");
-                String prompt = "Nuvvu Mahesh AI, Mahesh personal assistant. User ye basha lo adigithe ade basha lo, simple ga answer ivvu. Question: " + safe;
-                String body = "{\"contents\":[{\"parts\":[{\"text\":\"" + prompt + "\"}]}]}";
+                String prompt = "Nuvvu Mahesh AI, Mahesh personal assistant. User ye basha lo adigithe ade basha lo, simple ga answer ivvu. Kindha mundu matladina vishayalu unnayi, avi gurtu pettuko.\n\n" + history + "\nMahesh: " + question + "\nMahesh AI:";
+                String safe = prompt.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "");
+                String body = "{\"contents\":[{\"parts\":[{\"text\":\"" + safe + "\"}]}]}";
 
                 OutputStream os = con.getOutputStream();
                 os.write(body.getBytes("UTF-8"));
@@ -146,6 +154,11 @@ public class MainActivity extends Activity {
                         else out.append(c);
                     }
                     answer = out.toString();
+                    String newHistory = history + "\nMahesh: " + question + "\nMahesh AI: " + answer;
+                    if (newHistory.length() > 8000) {
+                        newHistory = newHistory.substring(newHistory.length() - 8000);
+                    }
+                    prefs.edit().putString("history", newHistory).apply();
                 } else {
                     answer = "Error vachindi: " + res;
                 }
