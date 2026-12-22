@@ -1,6 +1,7 @@
 package com.mahesh.agent;
 
 import android.app.Activity;
+import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
@@ -12,15 +13,23 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+
 public class MainActivity extends Activity {
 
     LinearLayout chatBox;
     ScrollView scroll;
     EditText input;
+    SharedPreferences prefs;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        prefs = getSharedPreferences("mahesh", MODE_PRIVATE);
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -72,18 +81,82 @@ public class MainActivity extends Activity {
         root.addView(bottom);
         setContentView(root);
 
-        addMsg("Namaste Mahesh, nenu nee AI ni. Em kavali?", false);
+        if (prefs.getString("key", "").isEmpty()) {
+            addMsg("Namaste Mahesh. Mundu nee API key ikkada paste chesi send nokku. Adi nee phone lone save avutundi.", false);
+        } else {
+            addMsg("Namaste Mahesh, nenu nee AI ni. Em kavali?", false);
+        }
 
         send.setOnClickListener(v -> {
             String text = input.getText().toString().trim();
             if (text.isEmpty()) return;
-            addMsg(text, true);
             input.setText("");
-            addMsg("Nee message vachindi. Inka na brain connect cheyaledu, next step lo chestam.", false);
+
+            if (prefs.getString("key", "").isEmpty()) {
+                prefs.edit().putString("key", text).apply();
+                addMsg("Key save ayindi. Ippudu emaina adugu.", false);
+                return;
+            }
+
+            addMsg(text, true);
+            TextView wait = addMsg("Alohistunna...", false);
+            askAI(text, wait);
         });
     }
 
-    void addMsg(String text, boolean mine) {
+    void askAI(String question, TextView wait) {
+        new Thread(() -> {
+            String answer;
+            try {
+                String key = prefs.getString("key", "");
+                URL url = new URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + key);
+                HttpURLConnection con = (HttpURLConnection) url.openConnection();
+                con.setRequestMethod("POST");
+                con.setRequestProperty("Content-Type", "application/json");
+                con.setDoOutput(true);
+
+                String safe = question.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n");
+                String prompt = "Nuvvu Mahesh AI, Mahesh personal assistant. User ye basha lo adigithe ade basha lo, simple ga answer ivvu. Question: " + safe;
+                String body = "{\"contents\":[{\"parts\":[{\"text\":\"" + prompt + "\"}]}]}";
+
+                OutputStream os = con.getOutputStream();
+                os.write(body.getBytes("UTF-8"));
+                os.close();
+
+                BufferedReader br = new BufferedReader(new InputStreamReader(
+                    con.getResponseCode() < 400 ? con.getInputStream() : con.getErrorStream(), "UTF-8"));
+                StringBuilder sb = new StringBuilder();
+                String line;
+                while ((line = br.readLine()) != null) sb.append(line);
+                String res = sb.toString();
+
+                int i = res.indexOf("\"text\": \"");
+                if (i < 0) i = res.indexOf("\"text\":\"");
+                if (i >= 0) {
+                    int start = res.indexOf("\"", i + 7) + 1;
+                    StringBuilder out = new StringBuilder();
+                    for (int j = start; j < res.length(); j++) {
+                        char c = res.charAt(j);
+                        if (c == '\\' && j + 1 < res.length()) {
+                            char n = res.charAt(++j);
+                            if (n == 'n') out.append('\n');
+                            else if (n == 't') out.append('\t');
+                            else out.append(n);
+                        } else if (c == '"') break;
+                        else out.append(c);
+                    }
+                    answer = out.toString();
+                } else {
+                    answer = "Error vachindi: " + res;
+                }
+            } catch (Exception e) {
+                answer = "Internet problem: " + e.getMessage();
+            }
+            runOnUiThread(() -> wait.setText(answer));
+        }).start();
+    }
+
+    TextView addMsg(String text, boolean mine) {
         TextView tv = new TextView(this);
         tv.setText(text);
         tv.setTextSize(16);
@@ -100,5 +173,6 @@ public class MainActivity extends Activity {
         lp.setMargins(0, 12, 0, 12);
         chatBox.addView(tv, lp);
         scroll.post(() -> scroll.fullScroll(ScrollView.FOCUS_DOWN));
+        return tv;
     }
 }
