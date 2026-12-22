@@ -152,7 +152,8 @@ public class MainActivity extends Activity {
             } catch (Exception e) {
                 answer = "Internet problem: " + e.getMessage();
             }
-            runOnUiThread(() -> wait.setText(answer));
+            String finalAnswer = answer;
+            runOnUiThread(() -> wait.setText(finalAnswer));
         }).start();
     }
 
