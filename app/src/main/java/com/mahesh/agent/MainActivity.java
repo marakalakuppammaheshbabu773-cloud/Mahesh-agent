@@ -1,6 +1,10 @@
 package com.mahesh.agent;
 
-import android.app.Activity;
+import android.app.Activity;import android.Manifest;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.speech.RecognizerIntent;
+import java.util.ArrayList;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
@@ -17,7 +21,10 @@ import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
-import java.net.URL;
+import java.net.URL;import android.Manifest;
+import android.content.pm.PackageManager;
+import android.speech.RecognizerIntent;
+import java.util.ArrayList;
 
 public class MainActivity extends Activity {
 
@@ -65,6 +72,21 @@ public class MainActivity extends Activity {
         input.setBackground(bg);
         bottom.addView(input, new LinearLayout.LayoutParams(
             0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        Button mic = new Button(this);
+        mic.setText("🎤");
+        mic.setTextSize(18);
+        mic.setOnClickListener(v -> {
+            if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 1);
+                return;
+            }
+            Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+            i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+            i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "te-IN");
+            i.putExtra(RecognizerIntent.EXTRA_PROMPT, "Matladu");
+            try { startActivityForResult(i, 100); } catch (Exception e) { input.setHint("Voice ledu"); }
+        });
+        bottom.addView(mic);
 
         Button send = new Button(this);
         send.setText("↑");
@@ -188,5 +210,16 @@ public class MainActivity extends Activity {
         chatBox.addView(tv, lp);
         scroll.post(() -> scroll.fullScroll(ScrollView.FOCUS_DOWN));
         return tv;
+    }
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == 100 && resultCode == RESULT_OK && data != null) {
+            ArrayList<String> result = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+            if (result != null && !result.isEmpty()) {
+                input.setText(result.get(0));
+                input.setSelection(input.getText().length());
+            }
+        }
     }
 }
