@@ -194,7 +194,7 @@ public class MainActivity extends Activity {
 
     TextView addMsg(String text, boolean mine) {
         TextView tv = new TextView(this);
-        tv.setText(text);
+        tv.setText(text.replace("u200c","");
         tv.setTextSize(16);
         tv.setTextColor(Color.BLACK);
         tv.setPadding(35, 25, 35, 25);
