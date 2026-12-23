@@ -157,7 +157,7 @@ public class MainActivity extends Activity {
             .setMessage("Copy chesina key paste chey Mahesh. Phone lone save avuthundi.")
             .setView(e)
             .setPositiveButton("Save", (d, w) -> {
-                apiKey = e.getText().toString().trim();
+                apiKey = e.getText().toString().trim().replaceAll("\\s", "");
                 getSharedPreferences("mahi", MODE_PRIVATE).edit().putString("key", apiKey).apply();
                 addMsg("Pro brain connect ayindi Mahesh 🔥 Ippudu edaina adugu!", false);
             })
@@ -252,24 +252,30 @@ public class MainActivity extends Activity {
                 JSONObject body = new JSONObject();
                 body.put("contents", new JSONArray().put(content));
 
-                java.net.URL url = new java.net.URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + apiKey);
+                java.net.URL url = new java.net.URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent");
                 java.net.HttpURLConnection con = (java.net.HttpURLConnection) url.openConnection();
                 con.setRequestMethod("POST");
                 con.setRequestProperty("Content-Type", "application/json");
+                con.setRequestProperty("x-goog-api-key", apiKey);
                 con.setDoOutput(true);
                 con.setConnectTimeout(20000); con.setReadTimeout(40000);
                 OutputStream os = con.getOutputStream();
                 os.write(body.toString().getBytes("UTF-8")); os.close();
 
+                int code = con.getResponseCode();
                 BufferedReader br = new BufferedReader(new InputStreamReader(
-                    con.getResponseCode() >= 400 ? con.getErrorStream() : con.getInputStream()));
+                    code >= 400 ? con.getErrorStream() : con.getInputStream()));
                 StringBuilder sb = new StringBuilder(); String line;
                 while ((line = br.readLine()) != null) sb.append(line);
-                JSONObject res = new JSONObject(sb.toString());
-                ans = res.getJSONArray("candidates").getJSONObject(0)
-                         .getJSONObject("content").getJSONArray("parts")
-                         .getJSONObject(0).getString("text").trim();
-            } catch (Exception e) { ans = "Pro brain connect kaledu Mahesh. Key correct aa, internet unda chudu. 🔑 nokki key malli paste chey."; }
+                if (code >= 400) {
+                    ans = "Error " + code + " Mahesh:\n" + sb.toString();
+                } else {
+                    JSONObject res = new JSONObject(sb.toString());
+                    ans = res.getJSONArray("candidates").getJSONObject(0)
+                             .getJSONObject("content").getJSONArray("parts")
+                             .getJSONObject(0).getString("text").trim();
+                }
+            } catch (Exception e) { ans = "Connect kaledu Mahesh: " + e.getMessage(); }
             final String finalAns = ans;
             h.post(() -> typeWriter(t, finalAns, 0));
         }).start();
