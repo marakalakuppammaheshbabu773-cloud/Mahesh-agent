@@ -142,7 +142,7 @@ if (low.contains("time") || low.contains("టైమ్") || low.contains("samaya
     addMsg("Ippudu time " + t + " Mahesh", false);
     return;
 }
-if (low.contains("date") || low.contains("తేదీ")) {
+if (low.contains("డేట్")) low = "date"; if (low.contains("date") || low.contains("తేదీ")) {
     addMsg(text, true);
     String d = new java.text.SimpleDateFormat("d MMMM yyyy, EEEE", java.util.Locale.ENGLISH).format(new java.util.Date());
     addMsg("Ivala date " + d + " Mahesh", false);
