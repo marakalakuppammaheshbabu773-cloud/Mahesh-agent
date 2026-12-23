@@ -135,6 +135,19 @@ splash.postDelayed(() -> ((android.view.ViewGroup)splash.getParent()).removeView
                 addMsg("Memory delete chesanu.", false);
                 return;
             }
+            String low = text.toLowerCase();
+if (low.contains("time") || low.contains("టైమ్") || low.contains("samayam")) {
+    addMsg(text, true);
+    String t = new java.text.SimpleDateFormat("h:mm a", java.util.Locale.ENGLISH).format(new java.util.Date());
+    addMsg("Ippudu time " + t + " Mahesh", false);
+    return;
+}
+if (low.contains("date") || low.contains("తేదీ")) {
+    addMsg(text, true);
+    String d = new java.text.SimpleDateFormat("d MMMM yyyy, EEEE", java.util.Locale.ENGLISH).format(new java.util.Date());
+    addMsg("Ivala date " + d + " Mahesh", false);
+    return;
+}
 
             addMsg(text, true);
             TextView wait = addMsg("Alohistunna...", false);
