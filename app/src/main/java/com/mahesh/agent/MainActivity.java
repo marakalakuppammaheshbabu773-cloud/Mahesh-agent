@@ -1,356 +1,270 @@
 package com.mahesh.agent;
 
-import android.app.Activity;import android.Manifest;
+import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.speech.RecognizerIntent;
-import java.util.ArrayList;
-import android.content.SharedPreferences;
 import android.graphics.Color;
+import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
 import android.os.Bundle;
+import android.speech.RecognizerIntent;
+import android.speech.tts.TextToSpeech;
 import android.view.Gravity;
-import android.view.ViewGroup;
+import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
-import android.speech.tts.TextToSpeech;
-
-import java.io.BufferedReader;
-import java.io.InputStreamReader;
-import java.io.OutputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;import android.Manifest;
-import android.content.pm.PackageManager;
-import android.speech.RecognizerIntent;
 import java.util.ArrayList;
+import java.util.Locale;
 
 public class MainActivity extends Activity {
-
-    LinearLayout chatBox;
+    LinearLayout chat;
     ScrollView scroll;
     EditText input;
-    SharedPreferences prefs;
-        TextToSpeech tts;
+    TextToSpeech tts;
+
+    GradientDrawable round(int color, int radius) {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(color);
+        g.setCornerRadius(radius);
+        return g;
+    }
 
     @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        prefs = getSharedPreferences("mahesh", MODE_PRIVATE);
-                tts = new TextToSpeech(this, s -> { if (s == TextToSpeech.SUCCESS) tts.setLanguage(new java.util.Locale("en", "IN")); });
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED)
+            requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, 1);
+
+        tts = new TextToSpeech(this, s -> { if (s == TextToSpeech.SUCCESS) tts.setLanguage(Locale.ENGLISH); });
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.rgb(232, 240, 255));
+        root.setBackgroundColor(Color.parseColor("#0F172A"));
+        root.setPadding(24, 36, 24, 24);
 
         TextView title = new TextView(this);
-        title.setText("Mahesh AI");
-        title.setTextSize(20);
+        title.setText("✨ Mahesh AI");
         title.setTextColor(Color.WHITE);
-        title.setBackgroundColor(Color.rgb(21, 101, 192));
-        title.setGravity(Gravity.CENTER);
-        title.setPadding(0, 50, 0, 30);
+        title.setTextSize(28);
+        title.setTypeface(null, Typeface.BOLD);
         root.addView(title);
 
+        TextView sub = new TextView(this);
+        sub.setText("Nee personal assistant • Voice tho matladu");
+        sub.setTextColor(Color.parseColor("#94A3B8"));
+        sub.setTextSize(14);
+        sub.setPadding(0, 4, 0, 18);
+        root.addView(sub);
+
+        HorizontalScrollView hs = new HorizontalScrollView(this);
+        LinearLayout chips = new LinearLayout(this);
+        String[] chipTexts = {"🔦 Torch on", "🔋 Battery", "🕐 Time", "▶️ YouTube songs", "😂 Joke", "🌦️ Weather", "📰 News", "📷 Camera"};
+        String[] chipCmds = {"torch on cheye", "battery", "time", "youtube lo songs search cheye", "joke cheppu", "weather", "news", "camera open cheye"};
+        for (int i = 0; i < chipTexts.length; i++) {
+            Button c = new Button(this);
+            c.setText(chipTexts[i]);
+            c.setTextColor(Color.WHITE);
+            c.setBackground(round(Color.parseColor("#1E293B"), 50));
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2);
+            p.setMargins(0, 0, 14, 14);
+            c.setLayoutParams(p);
+            final String cmd = chipCmds[i];
+            c.setOnClickListener(v -> handle(cmd));
+            chips.addView(c);
+        }
+        hs.addView(chips);
+        root.addView(hs);
+
         scroll = new ScrollView(this);
-        chatBox = new LinearLayout(this);
-        chatBox.setOrientation(LinearLayout.VERTICAL);
-        chatBox.setPadding(30, 10, 30, 10);
-        scroll.addView(chatBox);
-        root.addView(scroll, new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        chat = new LinearLayout(this);
+        chat.setOrientation(LinearLayout.VERTICAL);
+        scroll.addView(chat);
+        root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
 
         LinearLayout bottom = new LinearLayout(this);
-        bottom.setOrientation(LinearLayout.HORIZONTAL);
-        bottom.setPadding(25, 15, 25, 30);
-
+        bottom.setGravity(Gravity.CENTER_VERTICAL);
         input = new EditText(this);
-        input.setHint("Message Mahesh AI");
-        input.setTextSize(16);
-        input.setPadding(40, 30, 40, 30);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(Color.rgb(244, 244, 244));
-        bg.setCornerRadius(60);
-        input.setBackground(bg);
-        bottom.addView(input, new LinearLayout.LayoutParams(
-            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        input.setHint("Mahesh, em cheyali?");
+        input.setHintTextColor(Color.parseColor("#94A3B8"));
+        input.setTextColor(Color.WHITE);
+        input.setBackground(round(Color.parseColor("#1E293B"), 50));
+        input.setPadding(36, 24, 36, 24);
+        bottom.addView(input, new LinearLayout.LayoutParams(0, -2, 1));
+
         Button mic = new Button(this);
         mic.setText("🎤");
-        mic.setTextSize(18);
-        mic.setOnClickListener(v -> {
-            if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-                requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 1);
-                return;
-            }
-            Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
-            i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-            i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "te-IN");
-            i.putExtra(RecognizerIntent.EXTRA_PROMPT, "Matladu");
-            try { startActivityForResult(i, 100); } catch (Exception e) { input.setHint("Voice ledu"); }
-        });
+        mic.setTextSize(20);
+        mic.setBackground(round(Color.parseColor("#7C3AED"), 60));
+        mic.setOnClickListener(v -> voice());
         bottom.addView(mic);
 
         Button send = new Button(this);
-        send.setText("↑");
-        send.setTextSize(20);
+        send.setText("➤");
         send.setTextColor(Color.WHITE);
-        GradientDrawable sbg = new GradientDrawable();
-        sbg.setColor(Color.BLACK);
-        sbg.setCornerRadius(80);
-        send.setBackground(sbg);
-        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(130, 130);
-        sp.setMargins(20, 0, 0, 0);
-        bottom.addView(send, sp);
-
+        send.setTextSize(20);
+        send.setBackground(round(Color.parseColor("#2563EB"), 60));
+        send.setOnClickListener(v -> {
+            String t = input.getText().toString().trim();
+            if (!t.isEmpty()) { input.setText(""); handle(t); }
+        });
+        bottom.addView(send);
         root.addView(bottom);
         setContentView(root);
-        TextView splash = new TextView(this);
-splash.setText("👑\nM\nMahesh Agent");
-splash.setTextSize(42);
-splash.setGravity(android.view.Gravity.CENTER);
-splash.setTextColor(Color.WHITE);
-splash.setBackgroundColor(Color.rgb(21,101,192));
-getWindow().addContentView(splash, new android.widget.FrameLayout.LayoutParams(-1,-1));
-splash.postDelayed(() -> ((android.view.ViewGroup)splash.getParent()).removeView(splash), 2500);
 
-        if (prefs.getString("key", "").isEmpty()) {
-            addMsg("Namaste Mahesh. Mundu nee API key ikkada paste chesi send nokku. Adi nee phone lone save avutundi.", false);
-        } else {
-            addMsg("Namaste Mahesh, nenu nee AI ni. Em kavali?", false);
+        addMsg("Hello Mahesh 👋 Nenu nee kotha AI ni. Torch, YouTube, WhatsApp, Call, Battery, Joke, anni cheyagalanu. Matladu!", false);
+    }
+
+    void voice() {
+        Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-IN");
+        try { startActivityForResult(i, 1001); } catch (Exception e) { addMsg("Mic pani cheyaledu Mahesh", false); }
+    }
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req == 1001 && res == RESULT_OK && data != null) {
+            ArrayList<String> r = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+            if (r != null && !r.isEmpty()) handle(r.get(0));
         }
+    }
 
-        send.setOnClickListener(v -> {
-            String text = input.getText().toString().trim();
-            if (text.isEmpty()) return;
-            input.setText("");
+    void addMsg(String text, boolean user) {
+        TextView t = new TextView(this);
+        t.setText(text);
+        t.setTextSize(16);
+        t.setTextColor(Color.WHITE);
+        t.setPadding(32, 22, 32, 22);
+        t.setBackground(round(user ? Color.parseColor("#2563EB") : Color.parseColor("#1E293B"), 36));
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2);
+        p.gravity = user ? Gravity.END : Gravity.START;
+        p.setMargins(user ? 90 : 0, 8, user ? 0 : 90, 8);
+        t.setLayoutParams(p);
+        chat.addView(t);
+        scroll.post(() -> scroll.fullScroll(View.FOCUS_DOWN));
+        if (!user && tts != null) tts.speak(text.replaceAll("[^a-zA-Z0-9 .,!?]", ""), TextToSpeech.QUEUE_FLUSH, null, "m");
+    }
 
-            if (prefs.getString("key", "").isEmpty()) {
-                prefs.edit().putString("key", text).apply();
-                addMsg("Key save ayindi. Ippudu emaina adugu.", false);
-                return;
-            }
+    void reply(String text, String ans) { addMsg(text, true); addMsg(ans, false); }
+    void openUrl(String text, String ans, String url) {
+        reply(text, ans);
+        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (Exception e) { addMsg("Open kaledu Mahesh", false); }
+    }
+    void openApp(String text, String name, String pkg) {
+        reply(text, name + " open chesthunna Mahesh");
+        Intent i = getPackageManager().getLaunchIntentForPackage(pkg);
+        if (i != null) startActivity(i); else addMsg(name + " dorakaledu Mahesh", false);
+    }
 
-            if (text.equalsIgnoreCase("memory delete chey")) {
-                prefs.edit().remove("history").apply();
-                addMsg(text, true);
-                addMsg("Memory delete chesanu.", false);
-                return;
-            }
-            String low = text.toLowerCase();
-         if (low.contains("torch") || low.contains("flash")) {
-            addMsg(text, true);
+    void handle(String text) {
+        String low = text.toLowerCase(Locale.ENGLISH);
+
+        if (low.contains("torch") || low.contains("touch") || low.contains("light") || low.contains("flash")) {
+            boolean on = !low.contains("off") && !low.contains("aapu");
             try {
                 android.hardware.camera2.CameraManager cm = (android.hardware.camera2.CameraManager) getSystemService(CAMERA_SERVICE);
-                cm.setTorchMode(cm.getCameraIdList()[0], low.contains("on"));
-                addMsg(low.contains("on") ? "Torch on chesanu Mahesh 🔦" : "Torch off chesanu Mahesh", false);
-            } catch (Exception e) { addMsg("Torch pani cheyaledu Mahesh", false); }
+                cm.setTorchMode(cm.getCameraIdList()[0], on);
+                reply(text, on ? "Light on chesanu Mahesh 🔦" : "Light off chesanu Mahesh");
+            } catch (Exception e) { reply(text, "Torch pani cheyaledu Mahesh"); }
             return;
         }
         if (low.contains("battery")) {
             android.os.BatteryManager bm = (android.os.BatteryManager) getSystemService(BATTERY_SERVICE);
-            int lvl = bm.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY);
-            addMsg(text, true);
-            addMsg("Battery " + lvl + "% undi Mahesh 🔋", false);
+            reply(text, "Battery " + bm.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY) + "% undi Mahesh 🔋");
             return;
         }
         if (low.contains("time") || low.contains("samayam")) {
-            String t = new java.text.SimpleDateFormat("hh:mm a", java.util.Locale.ENGLISH).format(new java.util.Date());
-            addMsg(text, true);
-            addMsg("Time " + t + " Mahesh 🕐", false);
+            reply(text, "Time " + new java.text.SimpleDateFormat("hh:mm a", Locale.ENGLISH).format(new java.util.Date()) + " Mahesh 🕐");
             return;
         }
         if (low.contains("date") || low.contains("today") || low.contains("eroju")) {
-            String d = new java.text.SimpleDateFormat("EEEE, dd MMM yyyy", java.util.Locale.ENGLISH).format(new java.util.Date());
-            addMsg(text, true);
-            addMsg("Eroju " + d + " Mahesh 📅", false);
+            reply(text, "Eroju " + new java.text.SimpleDateFormat("EEEE, dd MMM yyyy", Locale.ENGLISH).format(new java.util.Date()) + " Mahesh 📅");
             return;
         }
         if (low.contains("alarm")) {
             String n = text.replaceAll("[^0-9]", "");
             int hr = n.isEmpty() ? 7 : Integer.parseInt(n.substring(0, Math.min(2, n.length())));
             if (hr > 23) hr = 7;
-            addMsg(text, true);
-            addMsg(hr + " ki alarm peduthunna Mahesh ⏰", false);
+            reply(text, hr + " ki alarm peduthunna Mahesh ⏰");
             Intent ai = new Intent(android.provider.AlarmClock.ACTION_SET_ALARM);
             ai.putExtra(android.provider.AlarmClock.EXTRA_HOUR, hr);
             ai.putExtra(android.provider.AlarmClock.EXTRA_MINUTES, 0);
-            startActivity(ai);
+            try { startActivity(ai); } catch (Exception e) {}
             return;
         }
-        if (low.contains("camera") || low.contains("photo")) {
-            addMsg(text, true);
-            addMsg("Camera open chesthunna Mahesh 📷", false);
-            startActivity(new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE));
+        if (low.contains("volume")) {
+            android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+            boolean up = !low.contains("down");
+            for (int i = 0; i < 3; i++) am.adjustStreamVolume(android.media.AudioManager.STREAM_MUSIC, up ? 1 : -1, android.media.AudioManager.FLAG_SHOW_UI);
+            reply(text, up ? "Volume penchanu Mahesh 🔊" : "Volume tagginchanu Mahesh 🔉");
             return;
         }
-        if (low.contains("google")) {
-            String gq = low.replaceAll("\\b(google|lo|search|cheye)\\b", " ").trim();
-            if (gq.isEmpty()) gq = "news";
-            addMsg(text, true);
-            addMsg("Google lo " + gq + " search chesthunna Mahesh 🔍", false);
-            startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.google.com/search?q=" + android.net.Uri.encode(gq))));
-            return;
-        }
-        if (low.contains("maps") || low.contains("map") || low.contains("navigate")) {
-            String mq = low.replaceAll("\\b(maps|map|lo|navigate|cheye|open)\\b", " ").trim();
-            if (mq.isEmpty()) mq = "Nellore";
-            addMsg(text, true);
-            addMsg("Maps lo " + mq + " choopisthunna Mahesh 🗺️", false);
-            startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("geo:0,0?q=" + android.net.Uri.encode(mq))));
-            return;
-        }
-        if (low.contains("sms")) {
-            addMsg(text, true);
-            addMsg("SMS open chesthunna Mahesh ✉️", false);
-            startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("sms:")));
-            return;
-        }                     if (low.contains("youtube") && (low.contains("search") || low.contains("play") || low.contains("song"))) {
-            String q = low.replaceAll("\\b(youtube|lo|search|cheye|play|song)\\b", " ").trim();
-            if (q.isEmpty()) q = "songs";
-            addMsg(text, true);
-            addMsg("YouTube lo " + q + " search chesthunna Mahesh", false);
-            startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.youtube.com/results?search_query=" + android.net.Uri.encode(q))));
+        if (low.contains("youtube") && (low.contains("search") || low.contains("play") || low.contains("song") || low.contains("pata"))) {
+            String q = low.replaceAll("\\b(youtube|lo|search|cheye|play|song|pata)\\b", " ").trim();
+            openUrl(text, "YouTube lo " + (q.isEmpty() ? "songs" : q) + " search chesthunna Mahesh ▶️", "https://www.youtube.com/results?search_query=" + Uri.encode(q.isEmpty() ? "telugu songs" : q));
             return;
         }
         if (low.contains("whatsapp") && (low.contains("pampu") || low.contains("message") || low.contains("msg"))) {
             String m = low;
             if (m.contains(" ani")) m = m.substring(0, m.indexOf(" ani"));
             m = m.replaceAll("\\b(whatsapp|lo|message|msg|pampu|cheye)\\b", " ").trim();
-            if (m.isEmpty()) m = "hi";
-            addMsg(text, true);
-            addMsg("WhatsApp lo message ready chesanu Mahesh", false);
-            startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://wa.me/?text=" + android.net.Uri.encode(m))));
+            openUrl(text, "WhatsApp message ready Mahesh 💬", "https://wa.me/?text=" + Uri.encode(m.isEmpty() ? "hi" : m));
             return;
         }
         if (low.contains("call")) {
-            String num = text.replaceAll("[^0-9]", "");
-            addMsg(text, true);
-            addMsg("Call chesthunna Mahesh", false);
-            startActivity(new Intent(Intent.ACTION_DIAL, android.net.Uri.parse("tel:" + num)));
+            openUrl(text, "Call chesthunna Mahesh 📞", "tel:" + text.replaceAll("[^0-9]", ""));
             return;
-        }          if (low.contains("open") || low.contains("ఓపెన్")) {
-                addMsg(text, true);
-                String[][] apps = {{"youtube","com.google.android.youtube"},{"యూట్యూబ్","com.google.android.youtube"},{"whatsapp","com.whatsapp"},{"వాట్సాప్","com.whatsapp"},{"instagram","com.instagram.android"},{"ఇన్‌స్టా","com.instagram.android"},{"chrome","com.android.chrome"},{"facebook","com.facebook.katana"},{"telegram","org.telegram.messenger"},{"gmail","com.google.android.gm"},{"maps","com.google.android.apps.maps"},{"settings","com.android.settings"},{"camera","com.android.camera"},{"కెమెరా","com.android.camera"}};
-                for (String[] a : apps) {
-                    if (low.contains(a[0])) {
-                        Intent i = getPackageManager().getLaunchIntentForPackage(a[1]);
-                        if (i != null) { addMsg(a[0] + " open chesthunna Mahesh", false); startActivity(i); }
-                        else addMsg(a[0] + " app phone lo ledu Mahesh", false);
-                        return;
-                    }
-                }
-                addMsg("E app open cheyalo cheppu Mahesh. YouTube, WhatsApp, Instagram, Chrome, Camera", false);
-                return;
-                        }
-if (low.contains("time") || low.contains("టైమ్") || low.contains("samayam")) {
-    addMsg(text, true);
-    String t = new java.text.SimpleDateFormat("h:mm a", java.util.Locale.ENGLISH).format(new java.util.Date());
-    addMsg("Ippudu time " + t + " Mahesh", false);
-    return;
-}
-if (low.contains("డేట్")) low = "date"; if (low.contains("date") || low.contains("తేదీ")) {
-    addMsg(text, true);
-    String d = new java.text.SimpleDateFormat("d MMMM yyyy, EEEE", java.util.Locale.ENGLISH).format(new java.util.Date());
-    addMsg("Ivala date " + d + " Mahesh", false);
-    return;
-}
-
-            addMsg(text, true);
-            TextView wait = addMsg("Alohistunna...", false);
-            askAI(text, wait);
-        });
-    }
-
-    void askAI(String question, TextView wait) {
-        new Thread(() -> {
-            String answer;
-            try {
-                String key = prefs.getString("key", "");
-                String history = prefs.getString("history", "");
-                URL url = new URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + key);
-                HttpURLConnection con = (HttpURLConnection) url.openConnection();
-                con.setRequestMethod("POST");
-                con.setRequestProperty("Content-Type", "application/json");
-                con.setDoOutput(true);
-
-                String prompt = "Nuvvu Mahesh AI, Mahesh personal assistant. User ye basha lo adigithe ade basha lo, simple ga answer ivvu. Kindha mundu matladina vishayalu unnayi, avi gurtu pettuko.\n\n" + history + "\nMahesh: " + question + "\nMahesh AI:";
-                String safe = prompt.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "");
-                String body = "{\"contents\":[{\"parts\":[{\"text\":\"" + safe + "\"}]}]}";
-
-                OutputStream os = con.getOutputStream();
-                os.write(body.getBytes("UTF-8"));
-                os.close();
-
-                BufferedReader br = new BufferedReader(new InputStreamReader(
-                    con.getResponseCode() < 400 ? con.getInputStream() : con.getErrorStream(), "UTF-8"));
-                StringBuilder sb = new StringBuilder();
-                String line;
-                while ((line = br.readLine()) != null) sb.append(line);
-                String res = sb.toString();
-
-                int i = res.indexOf("\"text\": \"");
-                if (i < 0) i = res.indexOf("\"text\":\"");
-                if (i >= 0) {
-                    int start = res.indexOf("\"", i + 7) + 1;
-                    StringBuilder out = new StringBuilder();
-                    for (int j = start; j < res.length(); j++) {
-                        char c = res.charAt(j);
-                        if (c == '\\' && j + 1 < res.length()) {
-                            char n = res.charAt(++j);
-                            if (n == 'n') out.append('\n');
-                            else if (n == 't') out.append('\t');
-                            else out.append(n);
-                        } else if (c == '"') break;
-                        else out.append(c);
-                    }
-                    answer = out.toString();
-                    String newHistory = history + "\nMahesh: " + question + "\nMahesh AI: " + answer;
-                    if (newHistory.length() > 8000) {
-                        newHistory = newHistory.substring(newHistory.length() - 8000);
-                    }
-                    prefs.edit().putString("history", newHistory).apply();
-                } else {
-                    answer = "Error vachindi: " + res;
-                }
-            } catch (Exception e) {
-                answer = "Internet problem: " + e.getMessage();
-            }
-            String finalAnswer = answer;
-            runOnUiThread(() -> wait.setText(finalAnswer));
-        }).start();
-    }
-
-    TextView addMsg(String text, boolean mine) {
-        TextView tv = new TextView(this);
-        tv.setText(text.replace("u200c",""));
-        tv.setTextSize(16);
-        tv.setTextColor(mine ? Color.WHITE : Color.BLACK);
-        tv.setPadding(35, 25, 35, 25);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(mine ? Color.rgb(21, 101, 192) : Color.WHITE);
-        bg.setCornerRadius(45);
-        tv.setBackground(bg);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.gravity = mine ? Gravity.END : Gravity.START;
-        lp.setMargins(0, 12, 0, 12);
-        chatBox.addView(tv, lp);
-        scroll.post(() -> scroll.fullScroll(ScrollView.FOCUS_DOWN));
-               if (!mine && tts != null && !text.contains("Thinking")) tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, null);
-        return tv;
-    }
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == 100 && resultCode == RESULT_OK && data != null) {
-            ArrayList<String> result = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
-            if (result != null && !result.isEmpty()) {
-                input.setText(result.get(0));
-                input.setSelection(input.getText().length());
-            }
         }
+        if (low.contains("camera") || low.contains("photo")) {
+            reply(text, "Camera open chesthunna Mahesh 📷");
+            try { startActivity(new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE)); } catch (Exception e) {}
+            return;
+        }
+        if (low.contains("weather")) { openUrl(text, "Weather choopisthunna Mahesh 🌦️", "https://www.google.com/search?q=weather+Nellore"); return; }
+        if (low.contains("news")) { openUrl(text, "News choopisthunna Mahesh 📰", "https://www.google.com/search?q=latest+news+Telugu"); return; }
+        if (low.contains("google")) {
+            String q = low.replaceAll("\\b(google|lo|search|cheye)\\b", " ").trim();
+            openUrl(text, "Google lo search chesthunna Mahesh 🔍", "https://www.google.com/search?q=" + Uri.encode(q.isEmpty() ? "news" : q));
+            return;
+        }
+        if (low.contains("maps") || low.contains("map")) {
+            String q = low.replaceAll("\\b(maps|map|lo|open|cheye)\\b", " ").trim();
+            openUrl(text, "Maps choopisthunna Mahesh 🗺️", "geo:0,0?q=" + Uri.encode(q.isEmpty() ? "Nellore" : q));
+            return;
+        }
+        if (low.contains("wifi")) { reply(text, "WiFi settings Mahesh 📶"); startActivity(new Intent(android.provider.Settings.ACTION_WIFI_SETTINGS)); return; }
+        if (low.contains("bluetooth")) { reply(text, "Bluetooth settings Mahesh"); startActivity(new Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)); return; }
+        if (low.contains("settings")) { reply(text, "Settings open chesthunna Mahesh ⚙️"); startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS)); return; }
+        if (low.contains("calculator")) {
+            reply(text, "Calculator Mahesh 🧮");
+            try { Intent ci = new Intent(Intent.ACTION_MAIN); ci.addCategory(Intent.CATEGORY_APP_CALCULATOR); startActivity(ci); } catch (Exception e) {}
+            return;
+        }
+        if (low.contains("sms")) { openUrl(text, "SMS open chesthunna Mahesh ✉️", "sms:"); return; }
+        if (low.contains("joke")) {
+            String[] j = {"Teacher: Homework enduku cheyaledu? Student: Current ledu sir, kani phone charge undi 😂", "Doctor: Exercise cheyali. Patient: Phone scroll cheyadam exercise kadha sir? 😂", "Nenu battery ni, nuvvu charger vi Mahesh 😂"};
+            reply(text, j[new java.util.Random().nextInt(j.length)]);
+            return;
+        }
+        if (low.contains("nee peru") || low.contains("your name")) { reply(text, "Nenu Mahesh AI ni, nuvve nannu tayaru chesav 😎"); return; }
+        if (low.contains("naa peru") || low.contains("my name")) { reply(text, "Nee peru Mahesh Babu 👑"); return; }
+        if (low.contains("thanks")) { reply(text, "Welcome Mahesh 😊"); return; }
+        if (low.equals("hi") || low.contains("hello") || low.contains("hey")) { reply(text, "Hello Mahesh 👋 Em cheyali cheppu?"); return; }
+
+        if (low.contains("youtube")) { openApp(text, "YouTube", "com.google.android.youtube"); return; }
+        if (low.contains("whatsapp")) { openApp(text, "WhatsApp", "com.whatsapp"); return; }
+        if (low.contains("instagram")) { openApp(text, "Instagram", "com.instagram.android"); return; }
+        if (low.contains("chrome")) { openApp(text, "Chrome", "com.android.chrome"); return; }
+        if (low.contains("facebook")) { openApp(text, "Facebook", "com.facebook.katana"); return; }
+        if (low.contains("telegram")) { openApp(text, "Telegram", "org.telegram.messenger"); return; }
+        if (low.contains("gmail")) { openApp(text, "Gmail", "com.google.android.gm"); return; }
+
+        openUrl(text, "Google lo answer vethukuthunna Mahesh 🔍", "https://www.google.com/search?q=" + Uri.encode(text));
     }
 }
