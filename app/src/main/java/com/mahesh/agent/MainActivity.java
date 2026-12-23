@@ -139,7 +139,31 @@ splash.postDelayed(() -> ((android.view.ViewGroup)splash.getParent()).removeView
                 return;
             }
             String low = text.toLowerCase();
-                        if (low.contains("open") || low.contains("ఓపెన్")) {
+                      if (low.contains("youtube") && (low.contains("search") || low.contains("play") || low.contains("song"))) {
+            String q = low.replaceAll("\\b(youtube|lo|search|cheye|play|song)\\b", " ").trim();
+            if (q.isEmpty()) q = "songs";
+            addMsg(text, true);
+            addMsg("YouTube lo " + q + " search chesthunna Mahesh", false);
+            startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.youtube.com/results?search_query=" + android.net.Uri.encode(q))));
+            return;
+        }
+        if (low.contains("whatsapp") && (low.contains("pampu") || low.contains("message") || low.contains("msg"))) {
+            String m = low;
+            if (m.contains(" ani")) m = m.substring(0, m.indexOf(" ani"));
+            m = m.replaceAll("\\b(whatsapp|lo|message|msg|pampu|cheye)\\b", " ").trim();
+            if (m.isEmpty()) m = "hi";
+            addMsg(text, true);
+            addMsg("WhatsApp lo message ready chesanu Mahesh", false);
+            startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://wa.me/?text=" + android.net.Uri.encode(m))));
+            return;
+        }
+        if (low.contains("call")) {
+            String num = text.replaceAll("[^0-9]", "");
+            addMsg(text, true);
+            addMsg("Call chesthunna Mahesh", false);
+            startActivity(new Intent(Intent.ACTION_DIAL, android.net.Uri.parse("tel:" + num)));
+            return;
+        }          if (low.contains("open") || low.contains("ఓపెన్")) {
                 addMsg(text, true);
                 String[][] apps = {{"youtube","com.google.android.youtube"},{"యూట్యూబ్","com.google.android.youtube"},{"whatsapp","com.whatsapp"},{"వాట్సాప్","com.whatsapp"},{"instagram","com.instagram.android"},{"ఇన్‌స్టా","com.instagram.android"},{"chrome","com.android.chrome"},{"facebook","com.facebook.katana"},{"telegram","org.telegram.messenger"},{"gmail","com.google.android.gm"},{"maps","com.google.android.apps.maps"},{"settings","com.android.settings"},{"camera","com.android.camera"},{"కెమెరా","com.android.camera"}};
                 for (String[] a : apps) {
