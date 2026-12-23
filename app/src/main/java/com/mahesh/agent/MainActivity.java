@@ -16,6 +16,7 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.speech.tts.TextToSpeech;
 
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
@@ -32,11 +33,13 @@ public class MainActivity extends Activity {
     ScrollView scroll;
     EditText input;
     SharedPreferences prefs;
+        TextToSpeech tts;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         prefs = getSharedPreferences("mahesh", MODE_PRIVATE);
+                tts = new TextToSpeech(this, s -> { if (s == TextToSpeech.SUCCESS) tts.setLanguage(new java.util.Locale("en", "IN")); });
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -231,6 +234,7 @@ if (low.contains("డేట్")) low = "date"; if (low.contains("date") || low.
         lp.setMargins(0, 12, 0, 12);
         chatBox.addView(tv, lp);
         scroll.post(() -> scroll.fullScroll(ScrollView.FOCUS_DOWN));
+               if (!mine && tts != null && !text.contains("Thinking")) tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, null);
         return tv;
     }
     @Override
