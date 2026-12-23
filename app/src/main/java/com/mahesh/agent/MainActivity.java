@@ -139,7 +139,74 @@ splash.postDelayed(() -> ((android.view.ViewGroup)splash.getParent()).removeView
                 return;
             }
             String low = text.toLowerCase();
-                      if (low.contains("youtube") && (low.contains("search") || low.contains("play") || low.contains("song"))) {
+         if (low.contains("torch") || low.contains("flash")) {
+            addMsg(text, true);
+            try {
+                android.hardware.camera2.CameraManager cm = (android.hardware.camera2.CameraManager) getSystemService(CAMERA_SERVICE);
+                cm.setTorchMode(cm.getCameraIdList()[0], low.contains("on"));
+                addMsg(low.contains("on") ? "Torch on chesanu Mahesh 🔦" : "Torch off chesanu Mahesh", false);
+            } catch (Exception e) { addMsg("Torch pani cheyaledu Mahesh", false); }
+            return;
+        }
+        if (low.contains("battery")) {
+            android.os.BatteryManager bm = (android.os.BatteryManager) getSystemService(BATTERY_SERVICE);
+            int lvl = bm.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY);
+            addMsg(text, true);
+            addMsg("Battery " + lvl + "% undi Mahesh 🔋", false);
+            return;
+        }
+        if (low.contains("time") || low.contains("samayam")) {
+            String t = new java.text.SimpleDateFormat("hh:mm a", java.util.Locale.ENGLISH).format(new java.util.Date());
+            addMsg(text, true);
+            addMsg("Time " + t + " Mahesh 🕐", false);
+            return;
+        }
+        if (low.contains("date") || low.contains("today") || low.contains("eroju")) {
+            String d = new java.text.SimpleDateFormat("EEEE, dd MMM yyyy", java.util.Locale.ENGLISH).format(new java.util.Date());
+            addMsg(text, true);
+            addMsg("Eroju " + d + " Mahesh 📅", false);
+            return;
+        }
+        if (low.contains("alarm")) {
+            String n = text.replaceAll("[^0-9]", "");
+            int hr = n.isEmpty() ? 7 : Integer.parseInt(n.substring(0, Math.min(2, n.length())));
+            if (hr > 23) hr = 7;
+            addMsg(text, true);
+            addMsg(hr + " ki alarm peduthunna Mahesh ⏰", false);
+            Intent ai = new Intent(android.provider.AlarmClock.ACTION_SET_ALARM);
+            ai.putExtra(android.provider.AlarmClock.EXTRA_HOUR, hr);
+            ai.putExtra(android.provider.AlarmClock.EXTRA_MINUTES, 0);
+            startActivity(ai);
+            return;
+        }
+        if (low.contains("camera") || low.contains("photo")) {
+            addMsg(text, true);
+            addMsg("Camera open chesthunna Mahesh 📷", false);
+            startActivity(new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE));
+            return;
+        }
+        if (low.contains("google")) {
+            String gq = low.replaceAll("\\b(google|lo|search|cheye)\\b", " ").trim();
+            if (gq.isEmpty()) gq = "news";
+            addMsg(text, true);
+            addMsg("Google lo " + gq + " search chesthunna Mahesh 🔍", false);
+            startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.google.com/search?q=" + android.net.Uri.encode(gq))));
+            return;
+        }
+        if (low.contains("maps") || low.contains("map") || low.contains("navigate")) {
+            String mq = low.replaceAll("\\b(maps|map|lo|navigate|cheye|open)\\b", " ").trim();
+            if (mq.isEmpty()) mq = "Nellore";
+            addMsg(text, true);
+            addMsg("Maps lo " + mq + " choopisthunna Mahesh 🗺️", false);
+            startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("geo:0,0?q=" + android.net.Uri.encode(mq))));
+            return;
+        }
+        if (low.contains("sms")) {
+            addMsg(text, true);
+            addMsg("SMS open chesthunna Mahesh ✉️", false);
+            startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("sms:")));
+            return;
+        }                     if (low.contains("youtube") && (low.contains("search") || low.contains("play") || low.contains("song"))) {
             String q = low.replaceAll("\\b(youtube|lo|search|cheye|play|song)\\b", " ").trim();
             if (q.isEmpty()) q = "songs";
             addMsg(text, true);
