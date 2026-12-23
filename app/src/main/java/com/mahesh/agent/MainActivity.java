@@ -103,6 +103,14 @@ public class MainActivity extends Activity {
 
         root.addView(bottom);
         setContentView(root);
+        TextView splash = new TextView(this);
+splash.setText("👑\nM\nMahesh Agent");
+splash.setTextSize(42);
+splash.setGravity(android.view.Gravity.CENTER);
+splash.setTextColor(Color.WHITE);
+splash.setBackgroundColor(Color.rgb(21,101,192));
+getWindow().addContentView(splash, new android.widget.FrameLayout.LayoutParams(-1,-1));
+splash.postDelayed(() -> ((android.view.ViewGroup)splash.getParent()).removeView(splash), 2500);
 
         if (prefs.getString("key", "").isEmpty()) {
             addMsg("Namaste Mahesh. Mundu nee API key ikkada paste chesi send nokku. Adi nee phone lone save avutundi.", false);
