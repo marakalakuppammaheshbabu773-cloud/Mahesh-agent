@@ -139,6 +139,20 @@ splash.postDelayed(() -> ((android.view.ViewGroup)splash.getParent()).removeView
                 return;
             }
             String low = text.toLowerCase();
+                        if (low.contains("open") || low.contains("ఓపెన్")) {
+                addMsg(text, true);
+                String[][] apps = {{"youtube","com.google.android.youtube"},{"యూట్యూబ్","com.google.android.youtube"},{"whatsapp","com.whatsapp"},{"వాట్సాప్","com.whatsapp"},{"instagram","com.instagram.android"},{"ఇన్‌స్టా","com.instagram.android"},{"chrome","com.android.chrome"},{"facebook","com.facebook.katana"},{"telegram","org.telegram.messenger"},{"gmail","com.google.android.gm"},{"maps","com.google.android.apps.maps"},{"settings","com.android.settings"},{"camera","com.android.camera"},{"కెమెరా","com.android.camera"}};
+                for (String[] a : apps) {
+                    if (low.contains(a[0])) {
+                        Intent i = getPackageManager().getLaunchIntentForPackage(a[1]);
+                        if (i != null) { addMsg(a[0] + " open chesthunna Mahesh", false); startActivity(i); }
+                        else addMsg(a[0] + " app phone lo ledu Mahesh", false);
+                        return;
+                    }
+                }
+                addMsg("E app open cheyalo cheppu Mahesh. YouTube, WhatsApp, Instagram, Chrome, Camera", false);
+                return;
+                        }
 if (low.contains("time") || low.contains("టైమ్") || low.contains("samayam")) {
     addMsg(text, true);
     String t = new java.text.SimpleDateFormat("h:mm a", java.util.Locale.ENGLISH).format(new java.util.Date());
