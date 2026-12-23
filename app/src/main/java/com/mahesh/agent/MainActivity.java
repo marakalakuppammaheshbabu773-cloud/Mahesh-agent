@@ -40,12 +40,13 @@ public class MainActivity extends Activity {
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.WHITE);
+        root.setBackgroundColor(Color.rgb(232, 240, 255));
 
         TextView title = new TextView(this);
         title.setText("Mahesh AI");
         title.setTextSize(20);
-        title.setTextColor(Color.BLACK);
+        title.setTextColor(Color.WHITE);
+        title.setBackgroundColor(Color.rgb(21, 101, 192));
         title.setGravity(Gravity.CENTER);
         title.setPadding(0, 50, 0, 30);
         root.addView(title);
@@ -196,10 +197,10 @@ public class MainActivity extends Activity {
         TextView tv = new TextView(this);
         tv.setText(text.replace("u200c",""));
         tv.setTextSize(16);
-        tv.setTextColor(Color.BLACK);
+        tv.setTextColor(mine ? Color.WHITE : Color.BLACK);
         tv.setPadding(35, 25, 35, 25);
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(mine ? Color.rgb(244, 244, 244) : Color.WHITE);
+        bg.setColor(mine ? Color.rgb(21, 101, 192) : Color.WHITE);
         bg.setCornerRadius(45);
         tv.setBackground(bg);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
